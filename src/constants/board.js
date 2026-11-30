@@ -22,16 +22,16 @@ export const DEPARTMENTS = [
 ];
 
 export const THEME_COLORS = {
-  blue: '#2563eb',
+  blue: '#4A77A8',
   dark: '#0f172a',
   gray: '#64748b',
   lightGray: '#f8fafc',
   white: '#ffffff',
-  chartCompleted: '#10b981',
-  chartPending: '#c084fc',
-  chartInProgress: '#3b82f6',
-  chartLead: '#fde047',
-  chartLost: '#ef4444'
+  chartCompleted: '#4E9A84',   // 静谧松石绿（已落地）
+  chartPending: '#8E7CC3',     // 雾霭丁香紫（待落地）
+  chartInProgress: '#4A77A8',  // 商务钢蓝（推进中）
+  chartLead: '#D9B36C',        // 香槟琥珀金（早期线索）
+  chartLost: '#C86D6D'         // 陶土玫瑰红（已流失）
 };
 
 export const STAGE_COLOR_MAP = {
@@ -43,11 +43,11 @@ export const STAGE_COLOR_MAP = {
 };
 
 export const TYPE_COLORS = [
-  '#10b981', '#059669', '#34d399', '#047857', '#6ee7b7', '#0d9488', '#84cc16'
+  '#4E9A84', '#3D7D6A', '#6BB09B', '#2F6656', '#8BC4B2', '#5A8F8A', '#7DA68C'
 ];
 
 export const BLUE_TYPE_COLORS = [
-  '#2563eb', '#3b82f6', '#60a5fa', '#1d4ed8', '#0284c7', '#38bdf8', '#1e40af', '#93c5fd'
+  '#4A77A8', '#3B628C', '#6790BC', '#2E4F73', '#528099', '#82A7CC', '#395A7A', '#A1BFD9'
 ];
 
 // 完全虚构的开源演示数据（不含任何真实客户、项目线索或图片）
