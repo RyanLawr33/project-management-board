@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend, LabelList
 } from 'recharts';
 import {
   LayoutDashboard, List, Activity, User, MapPin, Calendar,
@@ -836,7 +836,7 @@ export default function App() {
   const departmentData = useMemo(() => {
     return DEPARTMENTS.map(dept => {
       const deptProjects = projects.filter(p => getProjectDepts(p).includes(dept));
-      const dataObj = { name: dept };
+      const dataObj = { name: dept, total: deptProjects.length, totalAnchor: 0 };
       Object.values(STAGES).forEach(stage => {
         dataObj[stage] = deptProjects.filter(p => p.stage === stage).length;
       });
@@ -950,35 +950,112 @@ export default function App() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <div className="md:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h3 className="text-lg font-bold text-slate-900 mb-6">项目阶段分布</h3>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={5}
-                  dataKey="value"
-                  onClick={(data) => changeView('list', data.name)}
-                  cursor="pointer"
-                >
-                  {chartData.map((entry, index) => (
-                    <Cell key={'cell-' + index} fill={entry.color} className="hover:opacity-80 transition-opacity" />
-                  ))}
-                </Pie>
-                <RechartsTooltip />
-                <Legend verticalAlign="bottom" height={36} iconType="circle"/>
-              </PieChart>
-            </ResponsiveContainer>
+        <div className="md:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-lg font-bold text-slate-900">项目阶段分布</h3>
+            <span className="text-xs text-slate-400">按当前阶段统计</span>
           </div>
+          {(() => {
+            const totalCount = projects.length;
+            const legendItems = [
+              { name: STAGES.COMPLETED, short: '已落地', value: stats[STAGES.COMPLETED] || 0, color: THEME_COLORS.chartCompleted },
+              { name: STAGES.PENDING_INSTALL, short: '待落地', value: stats[STAGES.PENDING_INSTALL] || 0, color: THEME_COLORS.chartPending },
+              { name: STAGES.IN_PROGRESS, short: '推进中', value: stats[STAGES.IN_PROGRESS] || 0, color: THEME_COLORS.chartInProgress },
+              { name: STAGES.EARLY_LEAD, short: '早期线索', value: stats[STAGES.EARLY_LEAD] || 0, color: THEME_COLORS.chartLead },
+              { name: STAGES.LOST, short: '已流失', value: stats[STAGES.LOST] || 0, color: THEME_COLORS.chartLost },
+            ];
+            const completedRate = totalCount > 0 ? Math.round(((stats[STAGES.COMPLETED] || 0) / totalCount) * 100) : 0;
+            const activeCount = (stats[STAGES.PENDING_INSTALL] || 0) + (stats[STAGES.IN_PROGRESS] || 0) + (stats[STAGES.EARLY_LEAD] || 0);
+            return (
+              <>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 my-auto py-2">
+                  <div className="relative w-[176px] h-[176px] shrink-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={chartData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={54}
+                          outerRadius={76}
+                          paddingAngle={0}
+                          stroke="#ffffff"
+                          strokeWidth={1.5}
+                          dataKey="value"
+                          onClick={(data) => changeView('list', data.name)}
+                          cursor="pointer"
+                          isAnimationActive={true}
+                        >
+                          {chartData.map((entry, index) => (
+                            <Cell key={'cell-' + index} fill={entry.color} className="hover:opacity-85 transition-opacity outline-none" />
+                          ))}
+                        </Pie>
+                        <RechartsTooltip
+                          contentStyle={{
+                            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '6px 10px',
+                            fontSize: '12px',
+                            color: '#ffffff',
+                            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)'
+                          }}
+                          itemStyle={{ color: '#ffffff', padding: 0 }}
+                          formatter={(value, name) => [
+                            `${value} 项 (${totalCount > 0 ? Math.round((value / totalCount) * 100) : 0}%)`,
+                            name
+                          ]}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-2xl font-bold text-slate-900 leading-none" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {totalCount}
+                      </span>
+                      <span className="text-[11px] text-slate-400 mt-1">项目总数</span>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 w-full min-w-[132px] space-y-1.5">
+                    {legendItems.map((item) => {
+                      const pct = totalCount > 0 ? Math.round((item.value / totalCount) * 100) : 0;
+                      return (
+                        <button
+                          key={item.name}
+                          type="button"
+                          onClick={() => changeView('list', item.name)}
+                          title={`${item.name}：${item.value} 项（点击查看列表）`}
+                          className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer text-left"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                            <span className="text-xs font-medium text-slate-700 truncate">{item.short}</span>
+                          </div>
+                          <div className="flex items-baseline gap-1.5 shrink-0" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                            <span className="text-xs font-semibold text-slate-900">{item.value}</span>
+                            <span className="text-[11px] text-slate-400 w-8 text-right">{pct}%</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                  <span>
+                    已落地占比 <strong className="text-slate-700 font-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>{completedRate}%</strong>
+                  </span>
+                  <span>
+                    活跃推进 <strong className="text-slate-700 font-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>{activeCount}</strong> 项
+                  </span>
+                </div>
+              </>
+            );
+          })()}
         </div>
 
-        <div className="md:col-span-3 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
+        <div className="md:col-span-3 bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+          <div className="flex justify-between items-center mb-3 flex-wrap gap-2">
             <div className="flex items-center gap-3">
               <div className="relative">
                 <button
@@ -1059,7 +1136,7 @@ export default function App() {
           </div>
 
           {deptChartView === 'amount' && isAmountFilterOpen && (
-            <div className="mb-4 p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center flex-wrap gap-3 text-xs animate-in fade-in duration-150">
+            <div className="mb-3 p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center flex-wrap gap-3 text-xs animate-in fade-in duration-150">
               <span className="font-bold text-slate-700">已落地项目时间段：</span>
               <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded border border-gray-200 shadow-sm">
                 <span className="text-slate-400">起始(线索):</span>
@@ -1098,22 +1175,24 @@ export default function App() {
             </div>
           )}
 
-          <div className="h-72 dept-chart-wrapper">
+          <div className="h-[310px] dept-chart-wrapper">
             <style>{`
-              .dept-chart-wrapper .recharts-xAxis .recharts-cartesian-axis-tick-value {
-                font-size: 9px;
-                fill: #64748b;
-              }
               .dept-chart-wrapper .recharts-yAxis .recharts-cartesian-axis-tick-value {
                 font-size: 11px;
-                fill: #64748b;
+                fill: #475569;
+              }
+              .dept-chart-wrapper .recharts-xAxis .recharts-cartesian-axis-tick-value {
+                font-size: 11px;
+                fill: #94a3b8;
               }
             `}</style>
             <ResponsiveContainer width="100%" height="100%">
               {deptChartView === 'count' ? (
-                <BarChart 
-                  data={departmentData} 
-                  margin={{ left: -10, bottom: 50, right: 10 }}
+                <BarChart
+                  layout="vertical"
+                  data={departmentData}
+                  margin={{ top: 4, right: 32, left: 4, bottom: 4 }}
+                  barCategoryGap="24%"
                   onClick={(e) => {
                     if (e && e.activeLabel) {
                       setModalDepartment(e.activeLabel);
@@ -1124,29 +1203,80 @@ export default function App() {
                   }}
                   cursor="pointer"
                 >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis 
-                    dataKey="name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    interval={0} 
-                    angle={-30} 
-                    textAnchor="end" 
-                    fontSize={9}
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                  <XAxis
+                    type="number"
+                    allowDecimals={false}
+                    axisLine={false}
+                    tickLine={false}
+                    fontSize={11}
                   />
-                  <YAxis allowDecimals={false} axisLine={false} tickLine={false} fontSize={11} />
-                  <RechartsTooltip />
-                  
-                  <Bar dataKey={STAGES.COMPLETED} name={STAGES.COMPLETED} stackId="a" fill={THEME_COLORS.chartCompleted} />
-                  <Bar dataKey={STAGES.PENDING_INSTALL} name={STAGES.PENDING_INSTALL} stackId="a" fill={THEME_COLORS.chartPending} />
-                  <Bar dataKey={STAGES.IN_PROGRESS} name={STAGES.IN_PROGRESS} stackId="a" fill={THEME_COLORS.chartInProgress} />
-                  <Bar dataKey={STAGES.EARLY_LEAD} name={STAGES.EARLY_LEAD} stackId="a" fill={THEME_COLORS.chartLead} />
-                  <Bar dataKey={STAGES.LOST} name={STAGES.LOST} stackId="a" fill={THEME_COLORS.chartLost} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={92}
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                    fontSize={11}
+                  />
+                  <RechartsTooltip
+                    cursor={{ fill: 'rgba(241, 245, 249, 0.7)' }}
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload || !payload.length) return null;
+                      const validItems = payload.filter((item) => item.dataKey !== 'totalAnchor' && item.value > 0);
+                      const rowTotal = payload[0]?.payload?.total ?? validItems.reduce((s, x) => s + (Number(x.value) || 0), 0);
+                      return (
+                        <div className="bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-lg px-3 py-2.5 text-xs min-w-[180px]">
+                          <div className="font-semibold text-slate-900 pb-1.5 mb-1.5 border-b border-slate-100 flex items-center justify-between gap-3">
+                            <span>{label}</span>
+                            <span className="text-slate-500 font-medium">共 {rowTotal} 项</span>
+                          </div>
+                          {validItems.length === 0 ? (
+                            <div className="text-slate-400">暂无项目</div>
+                          ) : (
+                            <div className="space-y-1">
+                              {validItems.map((item) => (
+                                <div key={item.dataKey} className="flex items-center justify-between gap-3">
+                                  <span className="flex items-center gap-1.5 text-slate-600">
+                                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+                                    <span>{item.name}</span>
+                                  </span>
+                                  <span className="font-semibold text-slate-800" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                                    {item.value}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          <div className="mt-1.5 pt-1.5 border-t border-slate-100 text-[10px] text-slate-400">
+                            点击该部门查看专属下钻看板
+                          </div>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey={STAGES.COMPLETED} name={STAGES.COMPLETED} stackId="a" fill={THEME_COLORS.chartCompleted} barSize={13} stroke="#ffffff" strokeWidth={0.8} isAnimationActive={true} />
+                  <Bar dataKey={STAGES.PENDING_INSTALL} name={STAGES.PENDING_INSTALL} stackId="a" fill={THEME_COLORS.chartPending} barSize={13} stroke="#ffffff" strokeWidth={0.8} isAnimationActive={true} />
+                  <Bar dataKey={STAGES.IN_PROGRESS} name={STAGES.IN_PROGRESS} stackId="a" fill={THEME_COLORS.chartInProgress} barSize={13} stroke="#ffffff" strokeWidth={0.8} isAnimationActive={true} />
+                  <Bar dataKey={STAGES.EARLY_LEAD} name={STAGES.EARLY_LEAD} stackId="a" fill={THEME_COLORS.chartLead} barSize={13} stroke="#ffffff" strokeWidth={0.8} isAnimationActive={true} />
+                  <Bar dataKey={STAGES.LOST} name={STAGES.LOST} stackId="a" fill={THEME_COLORS.chartLost} barSize={13} stroke="#ffffff" strokeWidth={0.8} isAnimationActive={true} />
+                  <Bar dataKey="totalAnchor" stackId="a" fill="transparent" barSize={13} isAnimationActive={false}>
+                    <LabelList
+                      dataKey="total"
+                      position="right"
+                      offset={6}
+                      style={{ fontSize: '11px', fontWeight: 600, fill: '#64748b' }}
+                      formatter={(val) => (val > 0 ? val : '')}
+                    />
+                  </Bar>
                 </BarChart>
               ) : (
-                <BarChart 
-                  data={departmentAmountData} 
-                  margin={{ left: 10, bottom: 50, right: 10 }}
+                <BarChart
+                  layout="vertical"
+                  data={departmentAmountData}
+                  margin={{ top: 4, right: 64, left: 4, bottom: 4 }}
+                  barCategoryGap="24%"
                   onClick={(e) => {
                     if (e && e.activeLabel) {
                       setModalDepartment(e.activeLabel);
@@ -1157,24 +1287,50 @@ export default function App() {
                   }}
                   cursor="pointer"
                 >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis 
-                    dataKey="name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    interval={0} 
-                    angle={-30} 
-                    textAnchor="end" 
-                    fontSize={9}
-                  />
-                  <YAxis 
-                    axisLine={false} 
-                    tickLine={false} 
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                  <XAxis
+                    type="number"
+                    axisLine={false}
+                    tickLine={false}
                     fontSize={10}
                     tickFormatter={(val) => val >= 10000 ? `￥${(val / 10000).toFixed(0)}万` : `￥${val}`}
                   />
-                  <RechartsTooltip formatter={(value) => [`￥${Number(value).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}（元）`, '已落地系统采购金额']} />
-                  <Bar dataKey="系统采购金额" name="系统采购金额 (元)" fill={THEME_COLORS.blue} radius={[4, 4, 0, 0]} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={92}
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                    fontSize={11}
+                  />
+                  <RechartsTooltip
+                    cursor={{ fill: 'rgba(241, 245, 249, 0.7)' }}
+                    contentStyle={{
+                      backgroundColor: 'rgba(255, 255, 255, 0.96)',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                      fontSize: '12px',
+                      boxShadow: '0 4px 12px rgba(15, 23, 42, 0.1)'
+                    }}
+                    formatter={(value) => [`￥${Number(value).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}（元）`, '已落地系统采购金额']}
+                  />
+                  <Bar
+                    dataKey="系统采购金额"
+                    name="系统采购金额 (元)"
+                    fill={THEME_COLORS.blue}
+                    radius={[0, 4, 4, 0]}
+                    barSize={13}
+                    isAnimationActive={true}
+                  >
+                    <LabelList
+                      dataKey="系统采购金额"
+                      position="right"
+                      offset={6}
+                      style={{ fontSize: '10px', fontWeight: 600, fill: '#64748b' }}
+                      formatter={(val) => (val > 0 ? (val >= 10000 ? `￥${(val / 10000).toFixed(1)}万` : `￥${val}`) : '')}
+                    />
+                  </Bar>
                 </BarChart>
               )}
             </ResponsiveContainer>
