@@ -4,6 +4,19 @@
 > 一套从零到一演进的轻量级 B 端项目管理与可视化决策看板，覆盖**本地内网协同**与**零成本公网 Serverless 部署（Supabase + Netlify）**双模架构。  
 > *(本公开仓库为作品集与架构经验展示版，所有业务部门、项目线索、供应商与图片数据均已彻底脱敏，内置纯虚构演示数据，本地演示密码：`demo2026`)*
 
+> [!IMPORTANT]
+> **📘 新手必读：完整部署、公网搭建与运维交接手册 → [点击查看 HANDOVER.md](./HANDOVER.md)**  
+> 涵盖 **Supabase 建表与私有图床配置**、**Netlify 公网发布（避开 Windows zip 白屏坑）**、**GitHub Actions 防 7 天休眠保活**、**四层安全策略**与 **Docker 私有化部署** 完整步骤。
+
+### ⚡ 快速上手（本地体验 / 公网部署）
+
+| 使用场景 | 核心步骤 | 详细文档 |
+| :--- | :--- | :--- |
+| **1. 本地 1 分钟体验** | `npm install` → `npm run dev` → 浏览器打开 `http://localhost:5173`（演示密码：`demo2026`） | [本地开发与自建部署命令](./HANDOVER.md#63-常用本地开发与自建部署命令) |
+| **2. 零成本部署上公网** | ① Supabase 执行 [`init_memfire.sql`](./supabase/init_memfire.sql) 并建账号 → ② 配置 `.env.local` → ③ 运行 `npm run build` + `node scripts/deploy_netlify.mjs` | [从零部署上公网完整指南](./HANDOVER.md#五从零部署上公网完整操作指南) |
+| **3. 防休眠与日常运维** | 配置 [`.github/workflows/keep-alive.yml`](./.github/workflows/keep-alive.yml) 每 3 天自动保活；改密码无需改代码 | [日常运维与数据灾备手册](./HANDOVER.md#六日常运维与数据灾备手册) |
+| **4. 私有服务器 / Docker** | 直接运行 `npm run start:prod` 或使用根目录 [`Dockerfile`](./Dockerfile) 零改造私有化部署 | [系统架构与双模切换原理](./HANDOVER.md#二系统架构与运行原理) |
+
 ---
 
 ## 一、项目背景与架构演进经验
@@ -78,4 +91,4 @@ npm run dev
 npm run start:prod
 ```
 
-> 如需切换至云端 Serverless 模式，请复制 `.env.example` 为 `.env.local`，填入自己的 Supabase 凭证并在后台执行 `supabase/init_memfire.sql` 即可。
+> 如需切换至云端 Serverless 模式或查看完整的公网部署、安全加固与运维步骤，请直接阅读根目录 [**完整部署、运维与交接手册（HANDOVER.md）**](./HANDOVER.md)。
