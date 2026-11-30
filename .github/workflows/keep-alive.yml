@@ -1,0 +1,21 @@
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    # 每 3 天 UTC 02:00 自动唤醒一次，防止 Supabase 免费版 7 天无访问自动休眠
+    - cron: '0 2 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Auth Health
+        run: |
+          if [ -z "${{ secrets.VITE_SUPABASE_URL }}" ]; then
+            echo "VITE_SUPABASE_URL secret not configured, skipping."
+            exit 0
+          fi
+          curl -sf "${{ secrets.VITE_SUPABASE_URL }}/auth/v1/health" \
+            -H "apikey: ${{ secrets.VITE_SUPABASE_ANON_KEY }}" > /dev/null
+          echo "Supabase keep-alive ping succeeded."
